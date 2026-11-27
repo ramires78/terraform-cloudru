@@ -29,6 +29,7 @@ export TF_VAR_auth_secret='ВАШ_SECRET'
 6. Поднять две ВМ:
 
 ```bash
+export TF_CLI_CONFIG_FILE="$PWD/terraform.rc"
 terraform init
 terraform validate
 terraform apply
@@ -51,11 +52,3 @@ terraform destroy
 `.tfvars`, state и ключи в Git не добавлять. Если Cloud.ru временно не создаёт ВМ из-за ограничений, это не ошибка Terraform.
 
 
-## Зеркало Terraform
-
-Провайдер Cloud.ru скачиваем через зеркало Cloud.ru.
-
-```bash
-export TF_CLI_CONFIG_FILE="$PWD/terraform.rc"
-terraform init
-```
