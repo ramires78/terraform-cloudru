@@ -1,0 +1,7 @@
+.terraform/
+.terraform.lock.hcl
+*.tfstate*
+*.tfvars
+artifacts/
+.DS_Store
+

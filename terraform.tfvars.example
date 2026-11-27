@@ -1,0 +1,7 @@
+project_id          = "bff05599-f09b-4436-be35-975d31d7d8ce"
+image_id            = "fe51a6e6-a5ad-410e-b441-1a195208a8cf"
+subnet_id           = "ВСТАВЬ_ID_ПОДСЕТИ"
+security_group_id   = "ВСТАВЬ_ID_ГРУППЫ_БЕЗОПАСНОСТИ"
+ssh_public_key_path = "/Users/denisprokopenko/.ssh/id_ed25519.pub"
+zone                = "ru.AZ-1"
+
