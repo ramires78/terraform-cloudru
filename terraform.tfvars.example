@@ -1,7 +1,17 @@
-project_id          = "bff05599-f09b-4436-be35-975d31d7d8ce"
-image_id            = "fe51a6e6-a5ad-410e-b441-1a195208a8cf"
-subnet_id           = "ВСТАВЬ_ID_ПОДСЕТИ"
-security_group_id   = "ВСТАВЬ_ID_ГРУППЫ_БЕЗОПАСНОСТИ"
-ssh_public_key_path = "/Users/denisprokopenko/.ssh/id_ed25519.pub"
-zone                = "ru.AZ-1"
+# ID проекта Cloud.ru.
+project_id = "PROJECT_ID"
 
+# ID образа Ubuntu.
+image_id = "IMAGE_ID"
+
+# ID подсети.
+subnet_id = "SUBNET_ID"
+
+# ID группы безопасности.
+security_group_id = "SECURITY_GROUP_ID"
+
+# Путь к публичному SSH-ключу.
+ssh_public_key_path = "~/.ssh/cloud_ru.pub"
+
+# Зона доступности.
+zone = "ru.AZ-1"
