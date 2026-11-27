@@ -8,8 +8,8 @@ set -e
 cd "$(dirname "$0")"
 
 # Получаем IP виртуалок из Terraform.
-BUILD=$(terraform output -raw build_ip)
-PROD=$(terraform output -raw prod_ip)
+BUILD=${BUILD_IP:?Не указан IP сборочного сервера}
+PROD=${PROD_IP:?Не указан IP продового сервера}
 
 # Наш SSH-ключ.
 KEY="$HOME/.ssh/cloud_ru"

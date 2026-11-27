@@ -139,3 +139,22 @@ output "build_ip" {
 output "prod_ip" {
   value = cloudru_evolution_compute_external_ip.prod.ip_address
 }
+
+# Когда обе виртуалки созданы, собираем и запускаем Java.
+resource "terraform_data" "deploy" {
+  depends_on = [
+    cloudru_evolution_compute_vm.build,
+    cloudru_evolution_compute_vm.prod,
+    cloudru_evolution_compute_external_ip.build,
+    cloudru_evolution_compute_external_ip.prod
+  ]
+
+  provisioner "local-exec" {
+    command = "bash deploy.sh"
+
+    environment = {
+      BUILD_IP = cloudru_evolution_compute_external_ip.build.ip_address
+      PROD_IP  = cloudru_evolution_compute_external_ip.prod.ip_address
+    }
+  }
+}
