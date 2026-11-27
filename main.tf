@@ -1,3 +1,4 @@
+# Подключаем провайдер Cloud.ru для работы с облаком.
 terraform {
   required_providers {
     cloudru = {
@@ -7,107 +8,134 @@ terraform {
   }
 }
 
+# Указываем данные для подключения к Cloud.ru.
 provider "cloudru" {
   project_id  = var.project_id
   auth_key_id = var.auth_key_id
   auth_secret = var.auth_secret
+
   endpoints = {
     iam_endpoint     = "iam.api.cloud.ru:443"
     compute_endpoint = "compute.api.cloud.ru:443"
   }
 }
 
-# Диск сборочного сервера.
+# Создаем диск для сборочного сервера.
 resource "cloudru_evolution_compute_disk" "build" {
-  project_id           = var.project_id
-  name                 = "tf-build-disk"
-  zone_identifier      = { name = var.zone }
-  disk_type_identifier = { name = "SSD" }
-  size                 = 20
-  bootable             = true
-  image_id             = var.image_id
-  encrypted            = false
-  readonly             = false
-  shared               = false
+  project_id = var.project_id
+  name       = "tf-build-disk"
+  zone       = { name = var.zone }
+  disk_type  = { name = "SSD" }
+  size       = 20
+  bootable   = true
+  image      = { id = var.image_id }
 }
 
-# Диск продового сервера.
+# Создаем диск для продового сервера.
 resource "cloudru_evolution_compute_disk" "prod" {
-  project_id           = var.project_id
-  name                 = "tf-prod-disk"
-  zone_identifier      = { name = var.zone }
-  disk_type_identifier = { name = "SSD" }
-  size                 = 20
-  bootable             = true
-  image_id             = var.image_id
-  encrypted            = false
-  readonly             = false
-  shared               = false
+  project_id = var.project_id
+  name       = "tf-prod-disk"
+  zone       = { name = var.zone }
+  disk_type  = { name = "SSD" }
+  size       = 20
+  bootable   = true
+  image      = { id = var.image_id }
 }
 
-# Сеть сборочного сервера.
+# Настраиваем сеть для сборочного сервера.
 resource "cloudru_evolution_compute_interface" "build" {
   project_id                 = var.project_id
   name                       = "tf-build-network"
-  zone_identifier            = { name = var.zone }
-  subnet_id                  = var.subnet_id
+  zone                       = { name = var.zone }
+  subnet                     = { id = var.subnet_id }
   interface_security_enabled = true
-  security_groups_identifiers = {
-    value = [{ id = var.security_group_id }]
-  }
-  external_ip_specs = { new_external_ip = true }
-  type              = "INTERFACE_TYPE_REGULAR"
+  security_groups            = [{ id = var.security_group_id }]
+  type                       = "INTERFACE_TYPE_REGULAR"
 }
 
-# Сеть продового сервера.
+# Настраиваем сеть для продового сервера.
 resource "cloudru_evolution_compute_interface" "prod" {
   project_id                 = var.project_id
   name                       = "tf-prod-network"
-  zone_identifier            = { name = var.zone }
-  subnet_id                  = var.subnet_id
+  zone                       = { name = var.zone }
+  subnet                     = { id = var.subnet_id }
   interface_security_enabled = true
-  security_groups_identifiers = {
-    value = [{ id = var.security_group_id }]
+  security_groups            = [{ id = var.security_group_id }]
+  type                       = "INTERFACE_TYPE_REGULAR"
+}
+
+# Выделяем публичный IP для сборочного сервера.
+resource "cloudru_evolution_compute_external_ip" "build" {
+  project_id = var.project_id
+  name       = "tf-build-ip"
+  zone       = { name = var.zone }
+
+  network_interface = {
+    id = cloudru_evolution_compute_interface.build.id
   }
-  external_ip_specs = { new_external_ip = true }
-  type              = "INTERFACE_TYPE_REGULAR"
 }
 
-# Здесь будем собирать Java.
+# Выделяем публичный IP для продового сервера.
+resource "cloudru_evolution_compute_external_ip" "prod" {
+  project_id = var.project_id
+  name       = "tf-prod-ip"
+  zone       = { name = var.zone }
+
+  network_interface = {
+    id = cloudru_evolution_compute_interface.prod.id
+  }
+}
+
+# Создаем сервер, на котором будем собирать Java-приложение.
 resource "cloudru_evolution_compute_vm" "build" {
-  project_id        = var.project_id
-  name              = "tf-build"
-  zone_identifier   = { name = var.zone }
-  flavor_identifier = { name = var.build_flavor }
-  disk_identifiers  = [{ disk_id = cloudru_evolution_compute_disk.build.id }]
-  network_interfaces = [{
-    interface_id = cloudru_evolution_compute_interface.build.id
+  project_id = var.project_id
+  name       = "tf-build"
+  zone       = { name = var.zone }
+  flavor     = { name = var.build_flavor }
+
+  disks = [{
+    id = cloudru_evolution_compute_disk.build.id
   }]
-  cloud_init_userdata = base64encode(templatefile("${path.module}/cloud-init.yaml.tpl", {
-    ssh_key = trimspace(file(pathexpand(var.ssh_public_key_path)))
-  }))
+
+  network_interfaces = [{
+    id = cloudru_evolution_compute_interface.build.id
+  }]
+
+  cloud_init_userdata = base64encode(
+    templatefile("${path.module}/cloud-init.yaml.tpl", {
+      ssh_key = trimspace(file(pathexpand(var.ssh_public_key_path)))
+    })
+  )
 }
 
-# Здесь будем запускать Java.
+# Создаем сервер, на котором будет работать наше приложение.
 resource "cloudru_evolution_compute_vm" "prod" {
-  project_id        = var.project_id
-  name              = "tf-prod"
-  zone_identifier   = { name = var.zone }
-  flavor_identifier = { name = var.prod_flavor }
-  disk_identifiers  = [{ disk_id = cloudru_evolution_compute_disk.prod.id }]
-  network_interfaces = [{
-    interface_id = cloudru_evolution_compute_interface.prod.id
+  project_id = var.project_id
+  name       = "tf-prod"
+  zone       = { name = var.zone }
+  flavor     = { name = var.prod_flavor }
+
+  disks = [{
+    id = cloudru_evolution_compute_disk.prod.id
   }]
-  cloud_init_userdata = base64encode(templatefile("${path.module}/cloud-init.yaml.tpl", {
-    ssh_key = trimspace(file(pathexpand(var.ssh_public_key_path)))
-  }))
+
+  network_interfaces = [{
+    id = cloudru_evolution_compute_interface.prod.id
+  }]
+
+  cloud_init_userdata = base64encode(
+    templatefile("${path.module}/cloud-init.yaml.tpl", {
+      ssh_key = trimspace(file(pathexpand(var.ssh_public_key_path)))
+    })
+  )
 }
 
+# Показываем IP сборочного сервера.
 output "build_ip" {
-  value = cloudru_evolution_compute_interface.build.external_ip.ip_address
+  value = cloudru_evolution_compute_external_ip.build.ip_address
 }
 
+# Показываем IP продового сервера.
 output "prod_ip" {
-  value = cloudru_evolution_compute_interface.prod.external_ip.ip_address
+  value = cloudru_evolution_compute_external_ip.prod.ip_address
 }
-
